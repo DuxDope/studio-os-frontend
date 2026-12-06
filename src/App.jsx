@@ -541,14 +541,13 @@ function ConfiguracionStudio() {
 function AdminPanel() {
   const [cotizaciones, setCotizaciones] = useState([])
   const [cargando, setCargando]         = useState(true)
-  const [tatuadores, setTatuadores]     = useState([]);
   const [filtroEstado, setFiltroEstado] = useState('pendiente');
 
   const [modal, setModal]           = useState({ abierto: false, cot: null })
   const [modalAgenda, setModalAgenda] = useState({ abierto: false, cot: null })
 
-  const [respuesta, setRespuesta] = useState({ precio: '', horas: '', notas: '', tatuador_id: '', abono_requerido: '' })
-  const [nuevaCita, setNuevaCita] = useState({ fecha: '', tatuador_id: '' })
+  const [respuesta, setRespuesta] = useState({ precio: '', horas: '', notas: '', abono_requerido: '' })
+  const [nuevaCita, setNuevaCita] = useState({ fecha: '' })
 
   const [fotoFull, setFotoFull] = useState(null)
   const navigate = useNavigate();
@@ -563,8 +562,6 @@ function AdminPanel() {
     try {
       const res = await axios.get('/cotizaciones/mesa-trabajo')
       setCotizaciones(res.data)
-      const resArtistas = await axios.get('/usuarios/lista-tatuadores');
-      setTatuadores(resArtistas.data);
     } catch (err) {
       if (err.response?.status === 401) navigate('/login');
     } finally {
@@ -576,14 +573,13 @@ function AdminPanel() {
 
   const enviarRespuesta = async (metodo) => {
     // Validamos que no se le olvide el abono
-    if (!respuesta.precio || !respuesta.horas || !respuesta.tatuador_id || !respuesta.abono_requerido) {
-      return alert("Por favor ingresa precio, abono requerido, horas y asigna un tatuador.");
+    if (!respuesta.precio || !respuesta.horas || !respuesta.abono_requerido) {
+      return alert("Por favor ingresa precio, abono requerido y horas.");
     }
     const fd = new FormData();
     fd.append('precio', respuesta.precio);
     fd.append('horas', respuesta.horas);
     fd.append('notas', respuesta.notas);
-    fd.append('tatuador_id', respuesta.tatuador_id);
     
     try {
       await axios.patch(`/cotizaciones/${modal.cot.id}/responder`, fd);
@@ -603,7 +599,7 @@ function AdminPanel() {
       }
       
       setModal({ abierto: false, cot: null });
-      setRespuesta({ precio: '', horas: '', notas: '', tatuador_id: '', abono_requerido: '' });
+      setRespuesta({ precio: '', horas: '', notas: '', abono_requerido: '' });
       obtenerDatos();
     } catch (err) {
       alert("Error al guardar la respuesta en la base de datos.");
@@ -626,11 +622,10 @@ function AdminPanel() {
         cotizacion_id: modalAgenda.cot.id,
         fecha_inicio:  inicio.toISOString(),
         fecha_fin:     fin.toISOString(),
-        tatuador_id:   nuevaCita.tatuador_id || null, 
       });
       alert("✅ Sesión agendada con éxito");
       setModalAgenda({ abierto: false, cot: null });
-      setNuevaCita({ fecha: '', tatuador_id: '' }); 
+      setNuevaCita({ fecha: '' }); 
       obtenerDatos();
     } catch (err) {
       console.error(err);
@@ -752,14 +747,6 @@ function AdminPanel() {
               </div>
               
               <div className="space-y-3 pt-2">
-                <select 
-                  className="w-full bg-black border border-zinc-800 p-4 rounded-xl outline-none focus:border-emerald-500 transition-all text-sm text-white cursor-pointer"
-                  onChange={e => setRespuesta({...respuesta, tatuador_id: e.target.value})}
-                >
-                  <option value="">👤 Asignar Tatuador al proyecto...</option>
-                  {tatuadores.map(t => <option key={t.id} value={t.id}>{t.nombre || t.email}</option>)}
-                </select>
-
                 <div className="grid grid-cols-2 gap-3">
                   <input placeholder="Precio Total ($)" type="number" onChange={e => setRespuesta({ ...respuesta, precio: e.target.value })} className="w-full bg-black border border-zinc-800 p-4 rounded-xl outline-none focus:border-emerald-500 transition-all text-sm" />
                   <input placeholder="Abono a pedir ($)" type="number" onChange={e => setRespuesta({ ...respuesta, abono_requerido: e.target.value })} className="w-full bg-black border border-zinc-800 p-4 rounded-xl outline-none focus:border-emerald-500 transition-all text-sm border-emerald-500/30" />
@@ -798,35 +785,6 @@ function AdminPanel() {
                   className="w-full bg-black border border-zinc-800 p-4 rounded-2xl text-white outline-none focus:border-blue-500 transition-all cursor-pointer [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                   onChange={(e) => setNuevaCita({ ...nuevaCita, fecha: e.target.value })}
                 />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-blue-400/70 uppercase tracking-widest ml-1">
-                  Tatuador Asignado
-                </label>
-                {tatuadores.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    {tatuadores.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setNuevaCita({ ...nuevaCita, tatuador_id: t.id })}
-                        className={`flex items-center gap-2 p-3 rounded-xl border font-black text-xs uppercase transition-all ${
-                          nuevaCita.tatuador_id === t.id
-                            ? 'border-blue-500 bg-blue-500/20 text-blue-300'
-                            : 'border-zinc-700 bg-black text-zinc-500 hover:border-zinc-500'
-                        }`}
-                      >
-                        <span className="text-base">🎨</span>
-                        <span className="truncate">{t.nombre || t.email || `Artista ${t.id}`}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-zinc-600 text-[10px] font-black uppercase text-center py-2 bg-black rounded-xl border border-zinc-800">
-                    No hay tatuadores registrados
-                  </p>
-                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
@@ -1271,7 +1229,7 @@ function PortalCliente() {
       setBuscandoHoras(true);
       setHoraSel('');
       try {
-        const url = `/citas/disponibilidad/${fechaSeleccionada}?tatuador_id=${cot.tatuador_id}`;
+        const url = `/citas/disponibilidad/${fechaSeleccionada}`;
         const res = await axios.get(url);
         setHorasDisponibles(res.data.horas_disponibles);
       } catch (err) {
